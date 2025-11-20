@@ -63,19 +63,17 @@ def process_file_content(file_handle, output_handle, file_path_str):
         if records_processed > 0:
             return records_processed
         
-        # If no records processed even with fallback, raise the original error
         # This triggers the UNRECOVERABLE error message in the main loop
         raise original_jde
 
 
 try:
-    # --- FIX: Changed mode from "a" (append) to "w" (write/overwrite) ---
     # This prevents fragments from a previous interrupted run from corrupting the start of the new file.
     with output_path.open("w", encoding="utf-8") as out:
         
-        # 1. Create the generator of all JSON files recursively
+        #  Create the generator of all JSON files recursively
         all_json_files = base_dir.rglob('**/*.json')
-        # 2. Filter out the output file itself (necessary even with "w" for the filter logic)
+        #  Filter out the output file itself (necessary even with "w" for the filter logic)
         pathlist = [p for p in all_json_files if p != output_path]
         
         # Iterate over every JSON file found
@@ -92,7 +90,7 @@ try:
                         out.flush() 
 
             except json.JSONDecodeError as jde:
-                # --- FINALIZED ERROR HANDLING ---
+                #  FINALIZED ERROR HANDLINgb
                 print(f"Warning: Skipping file due to UNRECOVERABLE JSON error: {path_in_str}", file=sys.stderr)
                 print(f"  Details: {jde}", file=sys.stderr)
                 
@@ -111,4 +109,5 @@ try:
 except Exception as ex:
     # Ensure errors are printed to standard error, separate from log data
     print(f"Fatal Error: {ex}", file=sys.stderr)
+
     sys.exit(1)
