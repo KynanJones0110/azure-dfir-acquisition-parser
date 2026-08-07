@@ -10,16 +10,14 @@ if len(sys.argv) < 2:
     print("Usage: python m365_parser.py <path_to_log_directory>", file=sys.stderr)
     sys.exit(1)
 
-# Correct the typo and use Path() for platform-independent path joining
 base_dir = Path(sys.argv[1])
 
-# Define the output path using Path object joining
+# Define the output path
 output_path = base_dir / "ual_combined.json"
 
 def process_file_content(file_handle, output_handle, file_path_str):
     """Parses log records from the file handle and writes them to the output handle."""
     records_processed = 0
-    # Store the original JSONDecodeError if it occurs, for later re-raising
     original_jde = None 
     
     try:
@@ -38,37 +36,34 @@ def process_file_content(file_handle, output_handle, file_path_str):
 
     except json.JSONDecodeError as jde:
         original_jde = jde
-        # If standard json.load fails, it's likely NDJSON (one object per line).
+        # If standard json.load fails, it's likely NDJSOn(one object per line).
         print(f"  Attempting NDJSON fallback for: {file_path_str}", file=sys.stderr)
         
-        # Rewind the file pointer to the beginning to start reading lines
+        # Rewind the file pointer 
         file_handle.seek(0)
         
         for line in file_handle:
             line = line.strip()
             if not line:
-                continue # Skip empty lines
+                continue 
             
             try:
-                # Use json.loads() on the individual line string
+       
                 record = json.loads(line)
                 json_string = json.dumps(record, ensure_ascii=False)
                 output_handle.write(json_string + '\n')
                 records_processed += 1
             except json.JSONDecodeError as ndjson_err:
                 print(f"  Warning: Skipping malformed line in NDJSON fallback: {ndjson_err}", file=sys.stderr)
-                # Continue processing subsequent lines even if one line is bad
+            
         
-        # If records were processed in the fallback, return the count
         if records_processed > 0:
             return records_processed
         
-        # This triggers the UNRECOVERABLE error message in the main loop
         raise original_jde
 
 
 try:
-    # This prevents fragments from a previous interrupted run from corrupting the start of the new file.
     with output_path.open("w", encoding="utf-8") as out:
         
         #  Create the generator of all JSON files recursively
@@ -76,12 +71,10 @@ try:
         #  Filter out the output file itself (necessary even with "w" for the filter logic)
         pathlist = [p for p in all_json_files if p != output_path]
         
-        # Iterate over every JSON file found
         for path in pathlist:
             path_in_str = str(path)
             
             try:
-                # Open the input file in text mode for both parsing methods
                 with path.open('r', encoding='utf-8') as f:
                     records_written = process_file_content(f, out, path_in_str)
                     if records_written > 0:
@@ -104,10 +97,9 @@ try:
                 except Exception:
                     pass
                 
-                continue # Skip to the next file
+                continue 
             
 except Exception as ex:
-    # Ensure errors are printed to standard error, separate from log data
     print(f"Fatal Error: {ex}", file=sys.stderr)
 
     sys.exit(1)
